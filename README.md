@@ -2,7 +2,7 @@
 
 YouTubeなどで流したカラオケに合わせて歌うと、曲と声をマイクで聞き取って採点するWebアプリです。`index.html` だけで動き、ビルドは要りません。
 
-- 日本で著作権の保護期間が終わった7曲(さくらさくら、蛍の光、ちょうちょう、Jingle Bells、Silent Night、Twinkle Twinkle Little Star、Happy Birthday to You)は、伴奏・旋律・歌詞つきですぐ歌えます。伴奏はブラウザが合成します。
+- 日本で著作権の保護期間が終わった7曲(さくらさくら、蛍の光、ちょうちょう、Jingle Bells、Silent Night、Twinkle Twinkle Little Star、Happy Birthday to You)は、伴奏・旋律・歌詞つきですぐ歌えます。伴奏は、録音された楽器の音(`band.js`)をブラウザで編曲・合成し、前奏・間奏・2番・エンディングまで演奏します。
 - それ以外の曲の音源や歌詞は、このリポジトリに含まれません。音は端末の中だけで処理し、録音も送信もしません。
 - 「スマホなど別の端末」: 曲と声を同じマイクで一緒に聞き取るので、Bluetoothの遅れに影響されません。
 - 「このパソコンの別のタブ」: タブの音を直接受け取り、声の遅れを自動で測ります(ChromeかEdge)。
@@ -16,3 +16,7 @@ YouTubeなどで流したカラオケに合わせて歌うと、曲と声をマ�
 ```bash
 python3 -m http.server 8000
 ```
+
+## 楽器の音
+
+`band.js` の音は FluidR3 GM (Copyright 2000-2002, 2008 Frank Wen) から切り出したものです。MITライセンスの全文は [LICENSE-FluidR3.txt](LICENSE-FluidR3.txt) にあります。
