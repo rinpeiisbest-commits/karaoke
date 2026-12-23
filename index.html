@@ -177,7 +177,7 @@ $('ec').onchange=()=>{vols();if(stream)connect($('dev').value)};
 const hist=store.get('hist',[]);let songs=SLOTS.map(s=>({...s}));
 function list(){const all=songs;$('songs').replaceChildren(...all.map(s=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),sm=document.createElement('small'),em=document.createElement('em');a.textContent=s.t;sm.textContent=s.s;a.append(sm);const best=Math.max(0,...hist.filter(h=>h.id==s.id).map(h=>h.p));em.textContent=best?best.toFixed(1)+'点':s.file?'':'音源なし';b.append(a,em);b.setAttribute('aria-pressed',s==cur);b.onclick=()=>{if(state=='idle')pick(s);else say('歌い終わるか「ここで採点」を押すと、曲を変えられます。')};li.append(b);return li}));
   $('hist').replaceChildren(...(hist.length?hist.slice(0,12).map(h=>{const li=document.createElement('li'),a=document.createElement('span'),s=document.createElement('small'),b=document.createElement('b');a.textContent=h.t;s.textContent=new Date(h.d).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+(h.cut?' 途中まで':'');a.append(s);b.textContent=h.p.toFixed(1);li.append(a,b);return li}):[Object.assign(document.createElement('li'),{textContent:'歌い終わると、ここに点数が残ります。'})]));$('clr').hidden=!hist.length}
-function timeline(){tr={lines:cur.ab?parseLrc($('lrc').value,cur.ab.duration):[],end:cur.ab?.duration||1};lyricAt=-1;wake()}
+function timeline(){tr={lines:cur.ab?parseLrc($('lrc').value,cur.ab.duration):[],end:cur.ab?.duration||1};lyricAt=null;wake()}
 async function pick(s){const old=cur;if(old&&old!=s)old.ab=null;cur=s;set.song=s.id;store.set('set',set);frames=[];$('res').hidden=true;
   $('ttl').textContent=$('et').textContent=s.t;$('sub').textContent=s.s;$('lrc').value=s.lrc||'';$('fopt').hidden=!s.file;$('fl').textContent=s.file?'音源を入れ替える':'音源を入れる';$('del').hidden=!s.file;$('del').textContent=s.own?'この曲を消す':'音源を消す';
   $('go').disabled=!s.file;timeline();list();
@@ -218,7 +218,7 @@ function show(r,cut){$('ms').replaceChildren(...r.parts.map(([n,v])=>{const d=do
 $('close').onclick=()=>{$('res').hidden=true;frames=[];wake()};
 
 /* ---- 画面 ---- */
-const cv=$('cv'),g=cv.getContext('2d');let lyricAt=-1,raf=0,last=0;
+const cv=$('cv'),g=cv.getContext('2d');let lyricAt=null,raf=0,last=0;
 function wake(){if(cur&&!raf)raf=requestAnimationFrame(loop)}
 function loop(now){raf=0;const t=pos();
   if(stream&&state!='pause'&&now-last>14){last=now;an.getFloatTimeDomainData(buf);const p=pitch(buf,ac.sampleRate);$('lev').style.width=clamp((20*Math.log10(p.v+1e-6)+60)/55)*100+'%';
