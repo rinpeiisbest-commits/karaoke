@@ -180,9 +180,13 @@ const unit=(c,hid)=>{const v=Array.from(c,(x,k)=>hid?.[k]?-1:Math.sqrt(x)),u=v.f
 function makeRef(S){const ns=melody(S);return{notes:ns,ch:S.ch.map(c=>unit(c.c).map(x=>Math.round(x*100))),t0:S.ch[0].t,h:4096/S.sr,dur:S.n/S.sr}}
 /* いま鳴っている伴奏をお手本と重ね、曲のどこにいるか(off)とキーの差(shift)を探す */
 function locate(S){const R=S.ref,live=S.ch.filter(c=>c.t>S.ch.at(-1).t-20&&c.s>.5).filter((_,i)=>i%3==0).map(c=>({t:c.t,u:unit(c.c,c.hid)}));if(live.length<14)return;
-  const sc=(off,k)=>{let s=0,n=0;for(const c of live){const q=R.ch[Math.round((c.t+off-R.t0)/R.h)];if(!q)continue;n++;for(let i=0;i<12;i++)s+=c.u[(i+k+12)%12]*q[i]}return n>live.length*.6?s/n/100:-1};
-  const t=S.ch.at(-1).t,free=S.off==null||t<30||S.lose>8,ks=free?[0,-1,1,-2,2,-3,3,-4,4,-5,5,6]:[S.shift],a=free?Math.max(-15,-t):S.off-1.5,z=free?Math.min(R.dur,S.off==null||t<30?90:R.dur):S.off+1.5;let b={v:-9};
-  for(const k of ks)for(let o=a;o<=z;o+=R.h){const raw=sc(o,k),v=raw-(free?.0015*Math.abs(o)+.004*Math.abs(k):0);if(v>b.v)b={v,raw,o,k}}
+  const sc=(off,k)=>{let s=0,n=0,pre=0;for(const c of live){if(c.t+off<R.t0)pre++;const q=R.ch[Math.round((c.t+off-R.t0)/R.h)];if(!q)continue;n++;for(let i=0;i<12;i++)s+=c.u[(i+k+12)%12]*q[i]}return n>live.length*.3?s/(live.length-pre*.6)/100:-1} // お手本の外にはみ出した分は減点する;
+  if(S.off!=null&&S.ch.at(-1).t+S.off>R.dur-3)return; // 曲の終わりでは位置を動かさない
+  const prior=(o,k)=>.003*Math.abs(o)+.004*Math.abs(k); // 曲の頭の近くから、同じキーで始まるとみる
+  const t=S.ch.at(-1).t,free=S.off==null||t<30||S.lose>8,ks=free?[0,-1,1,-2,2,-3,3,-4,4,-5,5,6]:[S.shift],a=free?Math.max(-15,-t):S.off-1.5,z=free?Math.min(R.dur,S.off==null||t<30?40:R.dur):S.off+1.5;let b={v:-9};
+  for(const k of ks)for(let o=a;o<=z;o+=R.h){const raw=sc(o,k),v=raw-(free?prior(o,k):0);if(v>b.v)b={v,raw,o,k}}
+  // くり返しの多い曲で、似た別の場所へ飛ばないようにする。はっきり良くなるときだけ移る
+  if(free&&S.off!=null&&(Math.abs(b.o-S.off)>.35||b.k!=S.shift)){let c={v:-9};for(let o=S.off-.35;o<=S.off+.35;o+=R.h){const v=sc(o,S.shift);if(v>c.v)c={v,raw:v,o,k:S.shift}}if(b.v<c.v-prior(c.o,c.k)+.08)b=c}
   if(b.raw>.4){const l=sc(b.o-R.h,b.k),q=sc(b.o+R.h,b.k),d=l-2*b.raw+q,o=b.o+(d<0?clamp((l-q)/(2*d),-.5,.5)*R.h:0),jump=S.off==null||Math.abs(o-S.off)>.35||b.k!=S.shift;S.off=jump?o:S.off+.4*(o-S.off);S.shift=b.k;S.lose=0;
     if(jump){for(const f of S.fr)if(f.off==null||t<31)f.off=S.off;S.got=null;for(const f of S.fr)mark(S,f)}}else S.lose=(S.lose||0)+1}
 const fold=d=>((d%12)+18)%12-6;
