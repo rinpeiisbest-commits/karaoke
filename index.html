@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>採点カラオケ</title>
-<meta name="claude:search" content="Bluetoothマイクやイヤホンのマイクで歌うと、曲との調和・安定感・歌った量・表現を採点するカラオケアプリ。手持ちの音楽ファイルと歌詞を曲ごとに端末へ保存して歌える。赤い幕と青緑のモニターに、曲の音と歌声の線、歌詞が流れる。karaoke, pitch scoring, singing game.">
+<meta name="claude:search" content="YouTubeなどで流したカラオケに合わせて歌うと、マイクで曲と声を同時に聞き取り、100点満点で採点するアプリ。音源の読み込みは不要。赤い幕と青緑のモニターに、曲の音と歌声の線が流れる。karaoke, pitch scoring, singing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -54,53 +54,49 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:700;padding-block:9px
 #hist{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:4px 32px}
 #hist li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #a53a4c;padding:7px 0}#hist b{font:400 22px var(--d);color:var(--yel)}#hist span{overflow-wrap:anywhere}#hist small{color:var(--soft);display:block}
 .low button{background:var(--red)}
+#big{font-size:clamp(23px,4.6vw,38px)}#small{font-size:clamp(16px,2.6vw,21px);color:var(--aqua)}
+#ly{min-height:112px}ol{padding-left:1.4em;margin:0 0 16px}li{margin:4px 0}#songs li{margin:0}
+fieldset{border:0;padding:0;margin:0 0 18px;display:grid;gap:8px}legend{font-weight:700;padding:0;margin-bottom:8px}
+.pick{display:flex;gap:12px;align-items:center;background:var(--fold);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}.pick:has(:checked){background:var(--ink);color:#4a0713}.pick input{width:20px;height:20px;accent-color:var(--red);flex:none}.pick small{display:block;font-size:14px}
+.yt{display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:8px;background:var(--ink);color:#4a0713;font-weight:700;text-decoration:none}
+input[type=text]{font:inherit;color:inherit;background:var(--deep);border:0;border-radius:8px;min-height:44px;padding:9px 12px;flex:1 1 130px;width:100%}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
 </style></head><body>
 <div class="stage"><div class="in">
 <claude-header><h1>採点カラオケ</h1></claude-header>
 <div class="tv">
  <div class="top"><div><b id="ttl"></b> <span id="sub"></span></div><div id="live" aria-label="現在の音">--</div></div>
  <canvas id="cv" aria-label="曲の音と歌声の軌跡"></canvas>
- <div id="ly"><p id="l1"></p><p id="l2"></p></div>
- <div class="bar"><i id="prog"></i></div>
+ <div id="ly"><p id="big"></p><p id="small"></p></div>
  <div id="res" hidden aria-live="polite"><div><div id="pt"></div><p id="msg"></p></div><div><div id="ms"></div><button id="close">閉じる</button></div></div>
 </div>
-<div class="row ctl"><button class="go" id="go">歌う</button><button id="pause" disabled>一時停止</button><button id="stop" disabled>ここで採点</button></div>
-<p id="note" role="status">曲を選んで音源を入れ、マイクをつないでから「歌う」を押してください。</p>
+<div class="row ctl"><button class="go" id="go">採点を始める</button><button id="stop" disabled>歌い終わった</button><button id="quit" disabled>やめる</button></div>
+<p id="note" role="status">YouTubeでカラオケを流し、前奏のうちに「採点を始める」を押してください。</p>
 </div></div>
-
 <div class="in cols">
 <section><h2>曲を選ぶ</h2><ul id="songs"></ul>
-<div id="edit"><h3 id="et"></h3>
-<div class="row"><label class="file"><span id="fl"></span><input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"></label><button id="del" hidden></button></div>
-<label class="f" id="fopt" hidden>歌声を小さくする<input type="checkbox" id="vc"></label>
-<label class="lb" for="lrc">歌詞</label><textarea id="lrc" rows="6" placeholder="[00:12.50]時間つきのLRC形式なら、曲に合わせて流れます"></textarea>
-<p class="h">時間のない歌詞は、曲の長さで等分して流します。音源と歌詞はこの端末のブラウザに保存し、送信しません。</p></div>
-<label class="file"><span>ほかの曲を追加</span><input type="file" id="add" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"></label>
+<div class="row"><a class="yt" id="yt" target="_blank" rel="noopener">YouTubeでカラオケを探す</a><button id="del" hidden>この曲を消す</button></div>
+<p class="h">歌声の入っていないカラオケ版を選んでください。歌手の声が入った動画だと、その声まで採点してしまいます。</p>
+<form id="add" class="row"><input type="text" id="nt" placeholder="曲名" aria-label="追加する曲名" required maxlength="60"><input type="text" id="na" placeholder="歌手" aria-label="追加する歌手" maxlength="60"><button>曲を追加</button></form>
 </section>
-<section><h2>マイク</h2>
+<section><h2>音の設定</h2>
+<fieldset><legend>YouTubeを流す端末</legend>
+<label class="pick"><input type="radio" name="md" id="mdA" value="room" checked><span>スマホなど別の端末<small>曲と声を、この端末のマイクで一緒に聞き取ります</small></span></label>
+<label class="pick"><input type="radio" name="md" id="mdB" value="tab"><span>このパソコンの別のタブ<small>タブの音を直接受け取るので、より正確です(ChromeかEdge)</small></span></label></fieldset>
 <div class="row"><button class="go" id="mic">マイクをつなぐ</button><span id="ms1">未接続</span></div>
 <div class="lev" aria-label="マイクの音量"><i id="lev"></i></div>
 <label class="f" id="dl" hidden>使うマイク<select id="dev"></select></label>
-<label class="f">自分の声を流す<input type="range" id="mon" min="0" max="100" value="0"></label>
-<label class="f">エコー<input type="range" id="eco" min="0" max="100" value="35"></label>
-<label class="f">伴奏の音量<input type="range" id="vb" min="0" max="100" value="75"></label>
-<label class="f">声の遅れ <span class="row" style="flex-wrap:nowrap"><input type="range" id="lag" min="0" max="600" step="10" value="150"><span id="lv" style="flex:none"></span></span></label>
-<label class="f">回り込みを防ぐ<input type="checkbox" id="ec" checked></label>
-<p class="h">スピーカーで鳴らすときは「回り込みを防ぐ」をオン、イヤホンならオフのほうが正確です。声の線が曲の音より右へずれるときは「声の遅れ」を増やしてください。</p>
-<details><summary>Bluetoothマイクのつなぎ方</summary><p>先に、端末のBluetooth設定でマイクとペアリングします。次に「マイクをつなぐ」を押し、「使うマイク」で選びます。</p><p>一覧に出ないマイクは、スピーカーとしてしかつながらない機種です。その場合は端末の内蔵マイクを選び、伴奏だけをBluetooth側で鳴らすと採点できます。</p><p>Bluetoothは声が少し遅れて届きます。「自分の声を流す」が歌いにくいときは0にしてください。</p></details>
+<label class="f">声の判定<span><input type="range" id="sens" min="-4" max="14" value="4"><span class="ends"><span>拾いやすい</span><span>拾いにくい</span></span></span></label>
+<p class="h">歌っているのに線が出ないときは左へ、伴奏だけで線が出るときは右へ動かしてください。</p>
+<details><summary>Bluetoothマイクで使うには</summary><p>別の端末で流す場合は、Bluetoothマイクをその端末につなぎます。この端末はマイクの近く(1〜2メートル)に置き、「使うマイク」で内蔵マイクを選びます。スピーカーから出た曲と声が同時に届くので、Bluetoothの遅れは採点に影響しません。</p><p>このパソコンで流す場合は、Bluetoothマイクをパソコンにつなぎます。「採点を始める」を押すと共有画面が出るので、YouTubeのタブを選び、タブの音声の共有をオンにしてください。声の遅れは自動で測ります。</p><p>1台のスマホで、YouTubeの再生と採点を同時に行うことはできません。</p></details>
 </section></div>
 <div class="low"><div class="in"><h2>これまでの点数</h2><ul id="hist"></ul><button id="clr" hidden>履歴を消す</button></div></div>
 
 <script>
-const $=i=>document.getElementById(i), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const $=i=>document.getElementById(i), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), db=v=>20*Math.log10(v+1e-6);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('kara.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kara.'+k,JSON.stringify(v))}catch{}}};
-
-/* ---- 曲の枠。音源と歌詞は使う人が入れ、端末内(IndexedDB)に保存する ---- */
 const SLOTS=[{id:'inpakuto',t:'韻波句徒',s:'CHEHON'},{id:'christmas',t:'クリスマスソング',s:'back number'},{id:'akaboshi',t:'二人のアカボシ',s:'キンモクセイ'}];
-const NM=['ド','ド♯','レ','ミ♭','ミ','ファ','ファ♯','ソ','ソ♯','ラ','シ♭','シ'];
-const idb=new Promise((ok,no)=>{const q=indexedDB.open('karaoke',1);q.onupgradeneeded=()=>q.result.createObjectStore('songs',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});idb.catch(()=>{});
-const dbDo=async(mode,fn)=>{const d=await idb;return new Promise((ok,no)=>{const x=d.transaction('songs',mode),q=fn(x.objectStore('songs'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=()=>no(x.error)})};
-const save=s=>dbDo('readwrite',o=>o.put({id:s.id,t:s.t,s:s.s,own:s.own,file:s.file,ch:s.ch,lrc:s.lrc||''}));
+const NM=['ド','ド♯','レ','ミ♭','ミ','ファ','ファ♯','ソ','ソ♯','ラ','シ♭','シ'], pc=m=>((Math.round(m)%12)+12)%12;
 
 /* ---- 音の高さを調べる(McLeod法) ---- */
 function pitch(buf,sr){
@@ -112,10 +108,53 @@ function pitch(buf,sr){
   for(let t=0;t<=max;t++){let a=0;for(let i=0;i<W;i++)a+=x[i]*x[i+t];n[t]=2*a/(m0+mt+1e-9);mt+=x[t+W]*x[t+W]-x[t]*x[t]}
   let t=1;while(t<max&&n[t]>0)t++;let pk=[],hi=0;
   while(t<max){while(t<max&&n[t]<=0)t++;let b=t;while(t<max&&n[t]>0){if(n[t]>n[b])b=t;t++}if(b>=min&&b<max&&n[b]>=n[b-1]&&n[b]>=n[b+1]){pk.push(b);hi=Math.max(hi,n[b])}}
-  if(hi<.72)return{m:null,v};
+  if(hi<.75)return{m:null,v};
   const b=pk.find(p=>n[p]>hi*.9),A=n[b-1],B=n[b],C=n[b+1],T=b+(A-C)/(2*(A-2*B+C)||1);
   return{m:69+12*Math.log2(r/T/440),v};
 }
+
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]]}}
+  for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l;for(let k=0;k<l/2;k++){const wr=Math.cos(a*k),wi=Math.sin(a*k);for(let i=k;i<n;i+=l){const j=i+l/2,xr=re[j]*wr-im[j]*wi,xi=re[j]*wi+im[j]*wr;re[j]=re[i]-xr;im[j]=im[i]-xi;re[i]+=xr;im[i]+=xi}}}}
+
+/* ---- 聞き取り。マイク(と、あればタブの音)を1024サンプルずつ受け取って記録する ---- */
+const RING=16384, INTRO=3; // INTRO秒は歌わずに、伴奏だけの大きさを測る
+function session(mode,sr){return{mode,sr,n:0,a:new Float32Array(RING),b:new Float32Array(RING),fr:[],ch:[],L0:null,k:null,lag:mode=='tab'?.25:0,key:null}}
+const rms=x=>{let e=0;for(const v of x)e+=v*v;return Math.sqrt(e/x.length)};
+function feed(S,mic,ref){
+  S.a.copyWithin(0,mic.length);S.a.set(mic,RING-mic.length);if(ref){S.b.copyWithin(0,ref.length);S.b.set(ref,RING-ref.length)}
+  S.n+=mic.length;const t=S.n/S.sr,p=pitch(S.a.subarray(RING-4096),S.sr);
+  const f={t,m:p.m,v:p.v,e:rms(mic),r:ref?rms(ref):0};S.fr.push(f);
+  if(S.fr.length%4==0)S.ch.push(notes(ref?S.b:S.a,S.sr,t,ref?[]:voices(S)));
+  if(S.mode=='room'&&S.L0==null&&t>=INTRO)S.L0=pct(S.fr.filter(f=>f.t>.4).map(f=>db(f.v)),.6);
+  if(S.fr.length%47==0){if(S.mode=='tab'&&t>5){S.lag=lagOf(S)??S.lag;S.k=leak(S)}S.key=keyOf(S)}
+  return f}
+// 分析する窓(約0.4秒)の中で歌われた高さ。伴奏から取り除くために使う
+function voices(S){const o=[];for(const f of S.fr.slice(-19))if(sung(S,f)&&!o.some(m=>Math.abs(m-f.m)<.3))o.push(f.m);return o}
+const pct=(a,q)=>{a=[...a].sort((x,y)=>x-y);return a.length?a[Math.floor((a.length-1)*q)]:-90};
+// いま鳴っている音名の強さ。声の倍音は「不明」にして、伴奏だけを数える
+function notes(x,sr,t,voice){const N=4096,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++){const j=i*4;re[i]=(x[j]+x[j+1]+x[j+2]+x[j+3])/4*(.5-.5*Math.cos(2*Math.PI*i/N))}fft(re,im);
+  const c=new Float32Array(12),hid=new Uint8Array(12),hzb=sr/4/N,F=voice.map(m=>440*2**((m-69)/12));for(const m of voice)for(const h of[1,2,3,4,5,6])hid[pc(m+12*Math.log2(h))]=1;
+  for(let k=Math.ceil(110/hzb);k*hzb<1800;k++){const f=k*hzb;if(F.some(f0=>{const h=Math.round(f/f0);return h>0&&Math.abs(f-h*f0)<Math.max(12,h*f0*.03)}))continue;c[pc(69+12*Math.log2(f/440))]+=Math.hypot(re[k],im[k])}
+  let s=0;for(const v of c)s+=v;return{t:t-RING/2/sr,c,hid,s,q:!voice.length}}
+// 前後の伴奏から見た、その時点の各音名の強さ(0〜1、情報がなければ-1)
+function around(S,t,w){const s=new Float32Array(12),n=new Float32Array(12);let i=Math.max(0,Math.min(S.ch.length-1,Math.floor((t-w)*S.sr/4096)-1));for(;i<S.ch.length&&S.ch[i].t<=t+w;i++){const c=S.ch[i];if(c.t<t-w)continue;for(let k=0;k<12;k++)if(!c.hid[k]){s[k]+=c.c[k];n[k]++}}
+  let h=0,l=1e9;for(let k=0;k<12;k++)if(n[k]){s[k]/=n[k];h=Math.max(h,s[k]);l=Math.min(l,s[k])}return s.map((v,k)=>n[k]?(v-l)/(h-l+1e-9):-1)}
+const MAJ=[0,2,4,5,7,9,11];
+function keyOf(S){const v=new Float64Array(12),n=new Float64Array(12);
+  if(S.mode=='room'&&S.L0!=null&&S.L0<-62){for(const f of S.fr)if(f.m!=null&&sung(S,f))v[pc(f.m)]++} // 曲が聞こえないときは、歌った音から推定
+  else for(const c of S.ch){if(c.s>0)for(let k=0;k<12;k++)if(!c.hid[k]){const w=c.q?2:1;v[k]+=c.c[k]/c.s*w;n[k]+=w}} // 歌っていない区間を重く見る
+  n.forEach((x,k)=>{if(x)v[k]/=x});
+  const on=(u,r)=>MAJ.reduce((a,i)=>a+u[(r+i)%12],0),x=NM.map((_,r)=>on(v,r)),m=Math.max(...x);if(!(m>0))return null;
+  const near=NM.map((_,r)=>r).filter(r=>x[r]>=m*.96);if(near.length<2)return near[0]; // 伴奏だけで決めきれない僅差のキーは、歌った音に合うほうを選ぶ
+  const u=new Float64Array(12);for(const f of S.fr)if(f.m!=null&&sung(S,f))u[pc(f.m)]++;return near.reduce((a,b)=>on(u,b)>on(u,a)||on(u,b)==on(u,a)&&x[b]>x[a]?b:a)}
+// タブの音とマイクに回り込んだ曲(と歌い出し)を重ねて、遅れを測る
+function lagOf(S){const F=S.fr.slice(-2800),q=k=>{const d=F.map((f,i)=>i?Math.max(0,Math.log(f[k]+1e-3)-Math.log(F[i-1][k]+1e-3)):0),m=mean(d);return d.map(x=>x-m)},a=q('e'),b=q('r');if(F.length<200)return null;
+  const c=[];for(let l=0;l<=31;l++){let s=0;for(let i=l;i<a.length;i++)s+=a[i]*b[i-l];c.push(s/(a.length-l))}const h=Math.max(...c),i=c.findIndex((x,l)=>x>h*.7&&x>=(c[l+1]??-1)&&x>=(c[l-1]??-1)),z=(h-mean(c))/(sd(c)+1e-12);return z>3.2?i*1024/S.sr:null}
+const refAt=(S,t)=>S.fr[clamp(Math.round((t-S.lag)*S.sr/1024)-1,0,S.fr.length-1)];
+function leak(S){const d=[];for(const f of S.fr){const r=refAt(S,f.t);if(r&&r.r>.004)d.push(db(f.v)-db(r.r))}return d.length>100?pct(d,.12):null}
+const gate=()=>+$('sens').value;
+function sung(S,f){if(f.m==null)return false;const v=db(f.v);if(S.mode=='tab'){if(v<-50)return false;return S.k==null||v>db(refAt(S,f.t).r)+S.k+gate()+3}
+  return S.L0!=null&&f.t>INTRO&&v>Math.max(-52,S.L0+gate())}
 
 /* ---- 採点 ---- */
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0, sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
@@ -124,120 +163,85 @@ function vib(f){ // 4〜8Hzのゆれ
   let c=0,g=0;for(const x of d){if(!g)g=Math.sign(x);else if(x*g<0&&Math.abs(x)>.06){c++;g=-g}}const h=c/2/(f.at(-1).t-f[0].t);return h>=3.5&&h<=8.5?1:0}
 const steady=ps=>clamp(1-(sd(ps)-.25)/.65);
 function dyn(fr){const v=fr.filter(f=>f.m!=null).map(f=>20*Math.log10(f.v+1e-6));return clamp((sd(v)-1)/4)}
-const total=(p,x)=>Math.round(1000*clamp(p.reduce((a,[v,w])=>a+v*w,0))**.75)/10*1;
-function scoreFile(ch,fr,lag){ // 曲に鳴っている音との合い具合
-  const v=fr.filter(f=>f.m!=null);let h=0;for(const f of v)h+=fit(ch,f.t-lag,f.m);const p=clamp((h/(v.length||1)-.3)/.5);
-  const cov=clamp(v.length/(fr.length||1)/.3);const seg=[];let c=[];for(const f of v){if(c.length&&(f.t-c.at(-1).t>.1||Math.abs(f.m-c.at(-1).m)>.8)){seg.push(c);c=[]}c.push(f)}seg.push(c);
-  const lg=seg.filter(s=>s.length>10),st=lg.length?mean(lg.map(s=>steady(s.map(x=>x.m))))*cov:0,V=lg.reduce((a,s)=>a+vib(s),0),ex=(.6*dyn(fr)+.4*clamp(V/8))*cov;
-  return{total:total([[p*cov,.65],[st,.15],[cov*p,.1],[ex,.1]]),parts:[['曲との調和',p*cov],['安定感',st],['歌った量',cov],['表現',ex]],vib:V,lag,p}}
-function fit(ch,t,m){const c=ch.f[clamp(Math.floor(t/ch.dt),0,ch.f.length-1)];if(!c)return 0;const n=Math.round(m),near=1-Math.max(0,Math.abs(m-n)-.25)*1.5;return clamp((c[((n%12)+12)%12]-.25)/.45)*near}
-function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]]}}
-  for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l;for(let k=0;k<l/2;k++){const wr=Math.cos(a*k),wi=Math.sin(a*k);for(let i=k;i<n;i+=l){const j=i+l/2,xr=re[j]*wr-im[j]*wi,xi=re[j]*wi+im[j]*wr;re[j]=re[i]-xr;im[j]=im[i]-xi;re[i]+=xr;im[i]+=xi}}}}
-async function chroma(ab,say){const sr=11025,o=new OfflineAudioContext(1,Math.ceil(ab.duration*sr),sr),s=o.createBufferSource();s.buffer=ab;s.connect(o.destination);s.start();
-  const x=(await o.startRendering()).getChannelData(0),N=4096,dt=.25,raw=[],map=[];for(let k=1;k<N/2;k++){const f=k*sr/N;if(f>110&&f<1800)map.push([k,((Math.round(69+12*Math.log2(f/440))%12)+12)%12])}
-  for(let t=0;t<ab.duration;t+=dt){const re=new Float64Array(N),im=new Float64Array(N),p=Math.round((t+dt/2)*sr)-N/2;for(let i=0;i<N;i++)re[i]=(x[p+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/N));fft(re,im);const c=new Float32Array(12);for(const[k,q]of map)c[q]+=Math.hypot(re[k],im[k]);raw.push(c);if(raw.length%80==0){say(t/ab.duration);await new Promise(r=>setTimeout(r))}}
-  return{dt,f:raw.map((_,i)=>{const c=new Float32Array(12);for(let j=-1;j<=1;j++)raw[i+j]?.forEach((v,k)=>c[k]+=v);const h=Math.max(...c),l=Math.min(...c);return c.map(v=>h>1?(v-l)/(h-l+1e-9):0)})}}
-function parseLrc(txt,dur){const L=[],plain=[];for(const r of txt.split(/\r?\n/)){const ts=[...r.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)],w=r.replace(/\[[^\]]*\]/g,'').trim();if(ts.length)for(const t of ts)L.push({s:+t[1]*60+ +t[2].replace(':','.'),x:w});else if(w)plain.push(w)}
-  if(!L.length)plain.forEach((x,i)=>L.push({s:dur*(i+.3)/(plain.length+.6),x}));L.sort((a,b)=>a.s-b.s);
-  return L.map((l,i)=>{const e=Math.min(L[i+1]?.s??dur,l.s+12);return{s:l.s,e,w:[{x:l.x,s:l.s,e}]}}).filter(l=>l.w[0].x)}
 
-/* ---- 音声の配線 ---- */
-let ac,out,back,mic,an,monG,ecoG,stream,buf,nodes=[],cur,state='idle',t0=0,frames=[],tr,wet,dry;
-const set=store.get('set',{});
-function audio(){if(ac)return ac;ac=new(window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});
-  out=ac.createDynamicsCompressor();out.connect(ac.destination);back=ac.createGain();back.connect(out);
-  an=ac.createAnalyser();an.fftSize=4096;buf=new Float32Array(4096);monG=ac.createGain();monG.connect(out);
-  const d=ac.createDelay(1),fb=ac.createGain();ecoG=ac.createGain();d.delayTime.value=.16;fb.gain.value=.35;monG.connect(d);d.connect(fb);fb.connect(d);d.connect(ecoG);ecoG.connect(out);vols();return ac}
-function vols(){$('lv').textContent=$('lag').value+'ミリ秒';if(ac){back.gain.value=($('vb').value/100)**2*1.3;monG.gain.value=($('mon').value/100)**2*2;ecoG.gain.value=$('eco').value/100;if(wet){wet.gain.value=$('vc').checked?1:0;dry.gain.value=$('vc').checked?0:1}}
-  for(const k of['mon','eco','vb','lag'])set[k]=$(k).value;set.ec=$('ec').checked;store.set('set',set)}
-function playOwn(at){const b=ac.createBufferSource();b.buffer=cur.ab;dry=ac.createGain();wet=ac.createGain();b.connect(dry);dry.connect(back);wet.connect(back);
-  if(cur.ab.numberOfChannels>1){const sp=ac.createChannelSplitter(2),inv=ac.createGain(),lp=ac.createBiquadFilter();inv.gain.value=-1;lp.type='lowpass';lp.frequency.value=160;b.connect(sp);sp.connect(wet,0);sp.connect(inv,1);inv.connect(wet);b.connect(lp);lp.connect(wet)}else b.connect(wet);
-  b.start(at);nodes.push(b);vols()}
+function fit(S,f,c){const k=pc(f.m),near=1-Math.max(0,Math.abs(f.m-Math.round(f.m))-.25)*1.5,inKey=S.key==null||MAJ.includes((k-S.key+12)%12);c??=around(S,f.t-S.lag-.04,S.mode=='tab'?.2:1);
+  const now=c[k]<0?0:clamp((c[k]-.25)/.45);return Math.max(S.mode=='tab'?(inKey?.45:0):(inKey?.64:.05),inKey?now:now*.6)*near}
+function score(S){S.key=keyOf(S);const segs=[];let c=[];const end=()=>{if(c.length>=5)segs.push(c);c=[]};
+  for(const f of S.fr){if(!sung(S,f)){if(c.length&&f.t-c.at(-1).t>.06)end();continue}if(c.length&&(f.t-c.at(-1).t>.1||Math.abs(f.m-c.at(-1).m)>.8))end();c.push(f)}end();
+  const v=segs.flat(),dur=S.fr.at(-1).t-INTRO;let h=0,last=-9,ctx;for(const f of v){if(Math.abs(f.t-last)>.08){ctx=around(S,f.t-S.lag-.04,S.mode=='tab'?.2:1);last=f.t}h+=fit(S,f,ctx)}
+  const p0=clamp((h/(v.length||1)-.4)/.4),cnt=new Array(12).fill(0);v.forEach(f=>cnt[pc(f.m)]++);const kinds=cnt.filter(x=>x>v.length*.03).length,p=p0*clamp(.25+kinds*.15); // 同じ音だけ出し続けても点にならない
+  const cov=clamp(v.length*1024/S.sr/Math.max(1,dur)/.3),lg=segs.filter(s=>s.length>=9),st=lg.length?mean(lg.map(s=>steady(s.map(x=>x.m))))*cov:0,V=lg.reduce((a,s)=>a+vib(s),0),ex=(.6*dyn(v)+.4*clamp(V/8))*cov;
+  return{voiced:v.length*1024/S.sr,dur,vib:V,total:Math.round(1000*clamp(p*cov*.7+st*.15+cov*p*.05+ex*.1)**.75)/10,parts:[['曲との調和',p*cov],['安定感',st],['歌った量',cov],['表現',ex]]}}
 
-/* ---- マイク ---- */
-const say=t=>$('note').textContent=t;
-async function connect(id){
-  audio();ac.resume();if(!navigator.mediaDevices?.getUserMedia){noMic();return false}
-  $('mic').disabled=true;
-  try{const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:$('ec').checked,noiseSuppression:false,autoGainControl:false}});
-    stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});mic?.disconnect();stream=s;mic=ac.createMediaStreamSource(s);mic.connect(an);mic.connect(monG);
-    const tk=s.getAudioTracks()[0];tk.onended=()=>{lost();};
-    await devices(tk.getSettings().deviceId);$('ms1').textContent='接続中: '+(tk.label||'マイク');$('mic').textContent='マイクを切る';say('マイクの準備ができました。声を出すと、メーターが動きます。');return true}
-  catch(e){if(e.name=='NotFoundError'||e.name=='OverconstrainedError')say('マイクが見つかりません。Bluetoothの接続を確かめて、もう一度つないでください。');else if(e.name=='NotReadableError')say('マイクをほかのアプリが使っています。そのアプリを閉じてから、もう一度つないでください。');else noMic();return false}
-  finally{$('mic').disabled=false}}
+/* ---- マイクとタブの音 ---- */
+let ac,proc,mix,mic,stream,tabS,S=null,cur,state='idle',lastP=null,wl;
+const set=store.get('set2',{}),say=t=>$('note').textContent=t,mode=()=>$('mdB').checked?'tab':'room';
+function audio(){if(ac)return ac;ac=new(window.AudioContext||webkitAudioContext)();mix=ac.createChannelMerger(2);proc=ac.createScriptProcessor(1024,2,1);mix.connect(proc);proc.connect(ac.destination);
+  proc.onaudioprocess=e=>{if(!stream)return;const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);if(state=='play'){lastP=feed(S,a,S.mode=='tab'?b:null);tick()}else{lastP={m:null,v:rms(a)}}};return ac}
+async function connect(id){audio();ac.resume();if(!navigator.mediaDevices?.getUserMedia){noMic();return false}$('mic').disabled=true;
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    off();stream=s;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;mic=ac.createMediaStreamSource(s);mic.connect(hp);hp.connect(mix,0,0);mic.hp=hp;
+    const tk=s.getAudioTracks()[0];tk.onended=()=>{lost();say('マイクが切れました。もう一度つないでください。')};await devices(tk.getSettings().deviceId);$('ms1').textContent='接続中: '+(tk.label||'マイク');$('mic').textContent='マイクを切る';say('マイクの準備ができました。曲を流して、メーターが動くか確かめてください。');wake();return true}
+  catch(e){if(e.name=='NotFoundError'||e.name=='OverconstrainedError')say('マイクが見つかりません。接続を確かめて、もう一度つないでください。');else if(e.name=='NotReadableError')say('マイクをほかのアプリが使っています。そのアプリを閉じてから、もう一度つないでください。');else noMic();return false}finally{$('mic').disabled=false}}
 function noMic(){$('ms1').textContent='使えません';say('マイクが使えません。ブラウザのマイク許可を確かめてください。スマホのClaudeアプリの中では使えないため、SafariやChromeで開いてください。')}
-function lost(){stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});mic?.disconnect();stream=mic=null;$('ms1').textContent='未接続';$('mic').textContent='マイクをつなぐ';$('lev').style.width=0;say('マイクが切れました。もう一度つないでください。')}
+function off(){stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});mic?.disconnect();mic?.hp.disconnect();stream=mic=null}
+function lost(){off();$('ms1').textContent='未接続';$('mic').textContent='マイクをつなぐ';$('lev').style.width=0;if(state=='play')finish()}
 async function devices(sel){const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId);$('dev').replaceChildren(...l.map((d,i)=>new Option(d.label||'マイク '+(i+1),d.deviceId,false,d.deviceId==sel)));$('dl').hidden=!l.length}
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(stream)devices(stream.getAudioTracks()[0].getSettings().deviceId).catch(()=>{})});
-$('mic').onclick=()=>{if(stream){lost();say('マイクを切りました。')}else connect()};
-$('dev').onchange=e=>connect(e.target.value);
-$('ec').onchange=()=>{vols();if(stream)connect($('dev').value)};
+async function shareTab(){if(!navigator.mediaDevices?.getDisplayMedia){say('この端末ではタブの音を受け取れません。パソコンのChromeかEdgeで開くか、「スマホなど別の端末」を選んでください。');return false}
+  try{const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false}});
+    if(!s.getAudioTracks().length){s.getTracks().forEach(t=>t.stop());say('タブの音が共有されていません。もう一度押して、YouTubeのタブを選び、音声の共有もオンにしてください。');return false}
+    const src=ac.createMediaStreamSource(new MediaStream(s.getAudioTracks())),g=ac.createGain();g.channelCount=1;g.channelCountMode='explicit';src.connect(g);g.connect(mix,0,1);tabS={s,src,g};s.getTracks().forEach(t=>t.onended=()=>{if(state=='play')finish();endTab()});return true}
+  catch{say('タブの共有が始まりませんでした。Claudeのページ内では使えないため、公開ページのほうで開いてください。');return false}}
+function endTab(){if(!tabS)return;tabS.s.getTracks().forEach(t=>{t.onended=null;t.stop()});tabS.src.disconnect();tabS.g.disconnect();tabS=null}
+$('mic').onclick=()=>{if(stream){lost();if(state=='idle')say('マイクを切りました。')}else connect()};
+$('dev').onchange=e=>{if(state!='idle')return say('採点中はマイクを変えられません。');connect(e.target.value)};
+for(const i of['mdA','mdB'])$(i).onchange=()=>{set.mode=mode();store.set('set2',set)};$('sens').oninput=()=>{set.sens=$('sens').value;store.set('set2',set)};
 
-/* ---- 曲えらび ---- */
-const hist=store.get('hist',[]);let songs=SLOTS.map(s=>({...s}));
-function list(){const all=songs;$('songs').replaceChildren(...all.map(s=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),sm=document.createElement('small'),em=document.createElement('em');a.textContent=s.t;sm.textContent=s.s;a.append(sm);const best=Math.max(0,...hist.filter(h=>h.id==s.id).map(h=>h.p));em.textContent=best?best.toFixed(1)+'点':s.file?'':'音源なし';b.append(a,em);b.setAttribute('aria-pressed',s==cur);b.onclick=()=>{if(state=='idle')pick(s);else say('歌い終わるか「ここで採点」を押すと、曲を変えられます。')};li.append(b);return li}));
-  $('hist').replaceChildren(...(hist.length?hist.slice(0,12).map(h=>{const li=document.createElement('li'),a=document.createElement('span'),s=document.createElement('small'),b=document.createElement('b');a.textContent=h.t;s.textContent=new Date(h.d).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+(h.cut?' 途中まで':'');a.append(s);b.textContent=h.p.toFixed(1);li.append(a,b);return li}):[Object.assign(document.createElement('li'),{textContent:'歌い終わると、ここに点数が残ります。'})]));$('clr').hidden=!hist.length}
-function timeline(){tr={lines:cur.ab?parseLrc($('lrc').value,cur.ab.duration):[],end:cur.ab?.duration||1};lyricAt=null;wake()}
-async function pick(s){const old=cur;if(old&&old!=s)old.ab=null;cur=s;set.song=s.id;store.set('set',set);frames=[];$('res').hidden=true;
-  $('ttl').textContent=$('et').textContent=s.t;$('sub').textContent=s.s;$('lrc').value=s.lrc||'';$('fopt').hidden=!s.file;$('fl').textContent=s.file?'音源を入れ替える':'音源を入れる';$('del').hidden=!s.file;$('del').textContent=s.own?'この曲を消す':'音源を消す';
-  $('go').disabled=!s.file;timeline();list();
-  if(s.file&&!s.ab){busy(true);try{audio();s.ab=await ac.decodeAudioData(await s.file.arrayBuffer())}catch{say('保存した音源を開けませんでした。もう一度入れてください。')}busy(false);$('go').disabled=!s.ab;timeline()}}
-function busy(b){state=b?'load':'idle';$('go').disabled=b}
-async function load(f,s){busy(true);
-  try{say('曲を読み込んでいます…');audio();const ab=await ac.decodeAudioData(await f.arrayBuffer()),ch=await chroma(ab,p=>say(`曲の音を調べています… ${Math.round(p*100)}%`));
-    if(!songs.includes(s))songs.push(s);s.file=f;s.ch=ch;if(cur&&cur!=s)cur.ab=null;s.ab=ab;
-    let kept=true;try{await save(s)}catch{kept=false}busy(false);pick(s);say(kept?'保存しました。次からは曲を選ぶだけで歌えます。':'読み込みました。この端末には保存できなかったため、ページを閉じると消えます。')}
-  catch{busy(false);$('go').disabled=!cur.ab;say('このファイルは再生できませんでした。MP3かWAVで試してください。')}}
-const chosen=(e,fn)=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(state!='idle')return say('歌い終わってから読み込んでください。');fn(f)};
-$('file').onchange=e=>chosen(e,f=>load(f,cur));
-$('add').onchange=e=>chosen(e,f=>load(f,{id:'f:'+f.name,t:f.name.replace(/\.[^.]+$/,''),s:'追加した曲',own:true}));
-let sure=0;
-$('del').onclick=async()=>{if(state!='idle')return say('歌い終わってから消してください。');if(!sure){sure=setTimeout(()=>{sure=0;$('del').textContent=cur.own?'この曲を消す':'音源を消す'},4000);$('del').textContent='もう一度押すと消えます';return}
-  clearTimeout(sure);sure=0;const s=cur;try{if(s.own)await dbDo('readwrite',o=>o.delete(s.id));else await save({...s,file:null,ch:null})}catch{}
-  s.file=s.ch=s.ab=null;if(s.own)songs=songs.filter(x=>x!=s);pick(s.own?songs[0]:s);say('消しました。')};
-let lt;$('lrc').oninput=()=>{const s=cur;s.lrc=$('lrc').value;timeline();clearTimeout(lt);lt=setTimeout(()=>save(s).catch(()=>{}),400)};
+/* ---- 曲えらびと履歴 ---- */
+const hist=store.get('hist',[]);let songs=[...SLOTS,...store.get('songs',[])];
+const el=(t,x)=>Object.assign(document.createElement(t),{textContent:x??''});
+function list(){$('songs').replaceChildren(...songs.map(s=>{const li=el('li'),b=el('button'),a=el('span',s.t),best=Math.max(0,...hist.filter(h=>h.id==s.id).map(h=>h.p));a.append(el('small',s.s));b.append(a,el('em',best?best.toFixed(1)+'点':''));b.setAttribute('aria-pressed',s==cur);b.onclick=()=>state=='idle'?pick(s):say('採点が終わってから曲を変えてください。');li.append(b);return li}));
+  $('hist').replaceChildren(...(hist.length?hist.slice(0,12).map(h=>{const li=el('li'),a=el('span',h.t);a.append(el('small',new Date(h.d).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})));li.append(a,el('b',h.p.toFixed(1)));return li}):[el('li','歌い終わると、ここに点数が残ります。')]));$('clr').hidden=!hist.length}
+function pick(s){cur=s;set.song=s.id;store.set('set2',set);S=null;$('res').hidden=true;$('ttl').textContent=s.t;$('sub').textContent=s.s;$('del').hidden=!s.own;$('yt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(s.t+' '+s.s+' カラオケ');big('曲を流して、前奏のうちに始めます','伴奏の大きさを3秒測ってから、採点に入ります');list();wake()}
+const keep=()=>store.set('songs',songs.filter(s=>s.own));
+$('add').onsubmit=e=>{e.preventDefault();if(state!='idle')return say('採点が終わってから追加してください。');const t=$('nt').value.trim();if(!t)return;const s={id:'u'+Date.now(),t,s:$('na').value.trim(),own:true};songs.push(s);keep();e.target.reset();pick(s)};
+$('del').onclick=()=>{if(state!='idle')return;songs=songs.filter(s=>s!=cur);keep();pick(songs[0])};
+$('clr').onclick=()=>{hist.length=0;store.set('hist',hist);list()};
 
 /* ---- 進行 ---- */
-const pos=()=>state=='play'||state=='pause'?ac.currentTime-t0:0;
-$('go').onclick=async()=>{if(state!='idle')return;state='load';$('go').disabled=true;audio();await ac.resume();if(!stream)await connect();const has=!!stream;
-  frames=[];$('res').hidden=true;timeline();nodes=[];t0=ac.currentTime+.15;playOwn(t0);state='play';$('pause').disabled=$('stop').disabled=false;
-  if(has)say('歌ってください。青い帯が、いま曲に鳴っている音です。');else $('note').append(' 今回は採点なしで流します。');wake()};
-$('pause').onclick=async()=>{if(state=='play'){state='pause';await ac.suspend();$('pause').textContent='再開'}else if(state=='pause'){await ac.resume();state='play';$('pause').textContent='一時停止';wake()}};
-$('stop').onclick=()=>finish(true);
-async function finish(cut){const at=pos();for(const n of nodes)try{n.stop();n.disconnect()}catch{}nodes=[];wet=dry=null;if(state=='pause')await ac.resume();state='idle';$('pause').textContent='一時停止';$('pause').disabled=$('stop').disabled=true;$('go').disabled=false;
-  const v=frames.filter(f=>f.m!=null).length;
-  if(!frames.length)return say('採点なしで終わりました。マイクをつなぐと採点できます。');
-  if(v<20||v/frames.length<.03)return say('声がほとんど入っていないため、採点できませんでした。マイクを口に近づけて、メーターが動くか確かめてください。');
-  if(cut&&at<10)return say('短すぎて採点できませんでした。もう少し歌ってから押してください。');
-  const lg=$('lag').value/1000,r=scoreFile(cur.ch,frames,lg);
-  hist.unshift({id:cur.id,t:cur.t,p:r.total,d:Date.now(),cut:!!cut});hist.length=Math.min(hist.length,100);store.set('hist',hist);list();show(r,cut)}
-function show(r,cut){$('ms').replaceChildren(...r.parts.map(([n,v])=>{const d=document.createElement('div');d.className='m';d.innerHTML=`<span>${n}</span><div><i style="width:${v*100}%"></i></div><b>${Math.round(v*100)}</b>`;return d}));
-  const lo=[...r.parts].sort((a,b)=>a[1]-b[1])[0],tip={'安定感':'のばす音をまっすぐ保つと、点が伸びます。','表現':'強弱やビブラートをつけると、点が伸びます。','曲との調和':'曲の音をよく聴いて合わせると、点が伸びます。','歌った量':'もう少し長く歌うと、点が伸びます。'}[lo[0]];
-  $('msg').textContent=(cut?'途中までの点数です。':'')+(lo[1]>.9?'全部の項目が高得点です。':tip)+(r.vib?` ビブラート${r.vib}回。`:'');$('res').hidden=false;say('点数は、曲に鳴っている音との合い具合で出した参考点です。');
+function big(a,b){if($('big').textContent!=a)$('big').textContent=a;if($('small').textContent!=b)$('small').textContent=b}
+function run(on){$('go').disabled=on;$('stop').disabled=$('quit').disabled=!on;$('mdA').disabled=$('mdB').disabled=on}
+$('go').onclick=async()=>{if(state!='idle')return;state='load';$('go').disabled=true;audio();const m=mode();
+  if(m=='tab'&&!tabS&&!await shareTab()||!stream&&!await connect()){endTab();state='idle';$('go').disabled=false;return}
+  await ac.resume();$('res').hidden=true;S=session(m,ac.sampleRate);state='play';run(true);say('歌い終わったら「歌い終わった」を押してください。');try{wl=await navigator.wakeLock?.request('screen')}catch{}wake()};
+let liveAt=0;
+function tick(){const t=S.fr.at(-1).t;if(t<INTRO)return big('伴奏を聞いています…','まだ歌わずにお待ちください');
+  if(t<INTRO+2)return big('歌ってください',S.mode=='room'&&S.L0<-62?'曲の音がほとんど聞こえません。音量を上げるか、近づけてください':'声が入ると、黄色い線が出ます');
+  if(t-liveAt>1.5||t<liveAt){liveAt=t;if(t>12){const r=quick(S);big(r==null?'声を待っています':r>.75?'曲に合っています':r>.45?'もう少しです':'音がずれています',S.mode=='tab'?`声の遅れを自動で補正中(${Math.round(S.lag*1000)}ミリ秒)`:'直近5秒の合い具合')}}}
+function quick(S){const v=S.fr.slice(-235).filter(f=>sung(S,f));return v.length<25?null:clamp((mean(v.filter((_,i)=>i%4==0).map(f=>fit(S,f)))-.4)/.4)}
+$('stop').onclick=()=>finish();$('quit').onclick=()=>{state='idle';end();pick(cur);say('採点をやめました。')};
+function end(){run(false);endTab();wl?.release?.().catch(()=>{});wl=null}
+function finish(){if(state!='play')return;state='idle';end();const s=S;if(!s.fr.length||s.fr.at(-1).t<15){big('採点できませんでした','');return say('短すぎて採点できませんでした。15秒以上歌ってから押してください。')}
+  const r=score(s);if(r.voiced<3){big('採点できませんでした','');return say('声を聞き取れませんでした。「声の判定」を左へ動かすか、マイクに近づいてください。')}
+  hist.unshift({id:cur.id,t:cur.t,p:r.total,d:Date.now()});hist.length=Math.min(hist.length,100);store.set('hist',hist);list();show(r)}
+function show(r){$('ms').replaceChildren(...r.parts.map(([n,v])=>{const d=el('div');d.className='m';d.innerHTML=`<span>${n}</span><div><i style="width:${v*100}%"></i></div><b>${Math.round(v*100)}</b>`;return d}));
+  const lo=[...r.parts].sort((a,b)=>a[1]-b[1])[0],tip={'曲との調和':'曲の音をよく聴いて合わせると、点が伸びます。','安定感':'のばす音をまっすぐ保つと、点が伸びます。','歌った量':'もう少し長く歌うと、点が伸びます。','表現':'強弱やビブラートをつけると、点が伸びます。'}[lo[0]];
+  $('msg').textContent=(lo[1]>.9?'全部の項目が高得点です。':tip)+(r.vib?` ビブラート${r.vib}回。`:'');$('res').hidden=false;big('','');say('曲のキーや鳴っている音との合い具合で出した点数です。');
   const s=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;(function up(){const k=still?1:clamp((performance.now()-s)/1400);$('pt').innerHTML=(r.total*(1-(1-k)**3)).toFixed(1)+'<small>点</small>';if(k<1)requestAnimationFrame(up)})()}
-$('close').onclick=()=>{$('res').hidden=true;frames=[];wake()};
+$('close').onclick=()=>pick(cur);
 
 /* ---- 画面 ---- */
-const cv=$('cv'),g=cv.getContext('2d');let lyricAt=null,raf=0,last=0;
+const cv=$('cv'),g=cv.getContext('2d');let raf=0;
 function wake(){if(cur&&!raf)raf=requestAnimationFrame(loop)}
-function loop(now){raf=0;const t=pos();
-  if(stream&&state!='pause'&&now-last>14){last=now;an.getFloatTimeDomainData(buf);const p=pitch(buf,ac.sampleRate);$('lev').style.width=clamp((20*Math.log10(p.v+1e-6)+60)/55)*100+'%';
-    $('live').textContent=p.m==null?'--':NM[((Math.round(p.m)%12)+12)%12];if(state=='play'&&t>0)frames.push({t,m:p.m,v:p.v})}
-  draw(t);lyrics(t);$('prog').style.width=clamp(t/tr.end)*100+'%';
-  if(state=='play'&&t>tr.end+$('lag').value/1000)finish(false);
-  if(state=='play'||stream)wake()}
-function lyrics(t){const L=tr.lines;let i=L.findIndex(l=>t<l.e+.15);if(i<0)i=L.length-1;
-  if(i!=lyricAt){lyricAt=i;$('l1').replaceChildren(...(L[i]?.w||[]).map(w=>{const s=document.createElement('span');s.textContent=w.x;return s}));$('l2').textContent=L[i+1]?.w.map(w=>w.x).join('')||(L.length?'':cur.ab?'歌詞は下の「歌詞」欄に入れられます':cur.file?'曲を開いています…':'下の「音源を入れる」から、手持ちの曲を入れてください')}
-  if(L[i])[...$('l1').children].forEach((s,k)=>{const w=L[i].w[k];s.style.setProperty('--p',clamp((t-w.s)/(w.e-w.s))*100+'%')})}
-function draw(t){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r,0,0,r,0,0);g.fillStyle='#06363d';g.fillRect(0,0,w,h);const span=w<600?5:8,px=w*.28,vt=t,X=s=>px+(s-vt)*w/span,lag=$('lag').value/1000;const lo=-.5,hi=11.5,Y=m=>h-8-(m+.5)/12*(h-16);const c=cur.ch||{dt:1,f:[]},rh=(h-16)/12;for(let i=Math.max(0,Math.floor((vt-3)/c.dt));i<c.f.length&&X(i*c.dt)<w;i++)c.f[i].forEach((v,k)=>{if(v>.3){g.fillStyle=`rgba(143,230,224,${(v-.3)*.75})`;g.fillRect(X(i*c.dt),Y(k)-rh/2+1,c.dt*w/span+.6,rh-2)}})
-  g.strokeStyle='#fff';g.globalAlpha=.6;g.lineWidth=2;g.beginPath();g.moveTo(px,0);g.lineTo(px,h);g.stroke();g.globalAlpha=1;
-  if(state=='idle'||state=='load'||!cur.ch)return;let j=frames.length-1;const from=t-span;while(j>0&&frames[j].t-lag>from)j--;g.lineCap='round';g.lineWidth=5;let pr=null;
-  for(;j>=0&&j<frames.length;j++){const f=frames[j];if(f.m==null){pr=null;continue}const s=f.t-lag;const y=((f.m+.5)%12+12)%12-.5,ok=fit(cur.ch,s,f.m)>.5;
-    const q=[X(s),Y(clamp(y,lo,hi))];if(pr&&Math.abs(pr[1]-q[1])<h/3&&q[0]-pr[0]<30){g.strokeStyle=ok?'#ffd83d':'#ff6f7d';g.beginPath();g.moveTo(...pr);g.lineTo(...q);g.stroke()}pr=q}
-  if(pr&&state=='play'&&stream){g.fillStyle='#ffd83d';g.beginPath();g.arc(pr[0],pr[1],7,0,7);g.fill()}}
+function loop(){raf=0;if(stream&&lastP){$('lev').style.width=clamp((db(lastP.v)+60)/55)*100+'%';$('live').textContent=state=='play'&&S.fr.length&&sung(S,lastP)?NM[pc(lastP.m)]:'--'}draw();if(stream||state=='play')wake()}
+function draw(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+  g.setTransform(r,0,0,r,0,0);g.fillStyle='#06363d';g.fillRect(0,0,w,h);const rh=(h-12)/12,Y=m=>h-6-(m+.5)*rh,L=52,span=w<600?6:10,t=S?.fr.at(-1)?.t||0,X=s=>w-24-(t-s)*(w-L-24)/span;
+  for(let k=0;k<12;k++){const on=S?.key!=null&&MAJ.includes((k-S.key+12)%12);if(on){g.fillStyle='#0b4b53';g.fillRect(L,Y(k)-rh/2+1,w-L,rh-2)}}
+  if(S){for(let i=Math.max(0,S.ch.length-Math.ceil(span*S.sr/4096)-4);i<S.ch.length;i++){const c=S.ch[i],x=X(c.t+S.lag),mx=Math.max(...c.c)||1,mn=Math.min(...c.c);if(x<L||c.s<1)continue;for(let k=0;k<12;k++){const v=c.hid[k]?0:(c.c[k]-mn)/(mx-mn+1e-9);if(v>.35){g.fillStyle=`rgba(143,230,224,${(v-.35)*.7})`;g.fillRect(x,Y(k)-rh/2+1,(w-L-24)/span*4096/S.sr+.6,rh-2)}}}
+    g.lineCap='round';g.lineWidth=5;let p=null;for(let i=Math.max(1,S.fr.length-Math.ceil(span*S.sr/1024));i<S.fr.length;i++){const f=S.fr[i];if(!sung(S,f)){p=null;continue}const x=X(f.t);if(x<L){p=null;continue}const y=((f.m+.5)%12+12)%12-.5,ok=f.ok&&f.okk==S.key?f.ok>1.5:(f.okk=S.key,(f.ok=fit(S,f)>.45?2:1)>1.5),q=[x,Y(y)];if(p&&Math.abs(p[1]-q[1])<h/3){g.strokeStyle=ok?'#ffd83d':'#ff6f7d';g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}p=q}}
+  g.fillStyle='#8fe6e0';g.font='700 13px "Zen Kaku Gothic New",sans-serif';g.textAlign='right';g.textBaseline='middle';for(let k=0;k<12;k++)if(rh>13||MAJ.includes(k))g.fillText(NM[k],L-8,Y(k))}
 const sizer=new ResizeObserver(()=>wake());sizer.observe(cv);
-for(const k of['mon','eco','vb','lag']){if(set[k]!=null)$(k).value=set[k];$(k).oninput=vols}if(set.ec===false)$('ec').checked=false;$('vc').onchange=vols;
-vols();const first=()=>pick(songs.find(s=>s.id==set.song)||songs[0]);
-dbDo('readonly',o=>o.getAll()).then(a=>{for(const x of a){const s=songs.find(s=>s.id==x.id);s?Object.assign(s,{file:x.file,ch:x.ch,lrc:x.lrc}):x.file&&songs.push(x)}},()=>{}).then(first);
+if(set.mode=='tab')$('mdB').checked=true;if(set.sens!=null)$('sens').value=set.sens;
+pick(songs.find(s=>s.id==set.song)||songs[0]);
 </script></body></html>
