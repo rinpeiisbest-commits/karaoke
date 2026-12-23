@@ -291,8 +291,8 @@ let liveAt=0;
 function tick(){const t=S.fr.at(-1).t;if(t<INTRO)return big('伴奏を聞いています…','まだ歌わずにお待ちください');
   if(t<INTRO+2)return big('歌ってください',S.mode=='room'&&S.L0<-62?'曲の音がほとんど聞こえません。音量を上げるか、近づけてください':'声が入ると、金色の線が出ます');
   if(S.ref&&S.off==null)big('曲の位置を探しています','カラオケ版を流してください');
-  if(t-liveAt>1||t<liveAt){liveAt=t;const T=technique(segments(S));S.ev=T.ev;tec(T);const q=S.ref?rate(S):null;$('live').replaceChildren(...(S.ref?['正答率',el('b',q==null?'--':Math.round(q*100)+'%')]:['お手本なし(目安の音)']));if(S.ref&&S.off==null)return;if(t>12){const r=quick(S);big(r==null?'声を待っています':r>.75?'曲に合っています':r>.45?'もう少しです':'音がずれています',S.mode=='tab'?`声の遅れを自動で補正中(${Math.round(S.lag*1000)}ミリ秒)`:'直近5秒の合い具合')}}}
-function quick(S){const v=S.fr.slice(-235).filter(f=>sung(S,f));return v.length<25?null:clamp((mean(v.filter((_,i)=>i%4==0).map(f=>fit(S,f)))-.4)/.4)}
+  if(t-liveAt>1||t<liveAt){liveAt=t;const T=technique(segments(S));S.ev=T.ev;tec(T);const q=S.ref?rate(S):null;$('live').replaceChildren(...(S.ref?['正答率',el('b',q==null?'--':Math.round(q*100)+'%')]:['お手本なし(目安の音)']));if(S.ref&&S.off==null)return;if(t>12){const r=quick(S);big(r==null?'声を待っています':r>.75?'曲に合っています':r>.45?'もう少しです':'音がずれています',S.mode=='tab'?`声の遅れを自動で補正中(${Math.round(S.lag*1000)}ミリ秒)`:S.ref?'直近5秒の正解の音との一致':'直近5秒の合い具合')}}}
+function quick(S){const v=S.fr.slice(-235).filter(f=>sung(S,f));if(v.length<25)return null;if(S.ref&&S.off!=null){const x=v.filter(f=>f.i>=0||f.h);return x.length<15?null:mean(x.map(f=>f.h))}return clamp((mean(v.filter((_,i)=>i%4==0).map(f=>fit(S,f)))-.4)/.4)}
 $('stop').onclick=()=>state=='learn'?learned():finish();$('quit').onclick=()=>{state='idle';end();pick(cur);say('やめました。')};
 function end(){run(false);endTab();wl?.release?.().catch(()=>{});wl=null}
 function finish(){if(state!='play')return;state='idle';end();const s=S;if(!s.fr.length||s.fr.at(-1).t<15){big('採点できませんでした','');return say('短すぎて採点できませんでした。15秒以上歌ってから押してください。')}
